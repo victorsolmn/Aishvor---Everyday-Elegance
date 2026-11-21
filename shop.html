@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shop all jewellery · VYRA — Everyday Elegance</title>
+<meta name="description" content="Shop everyday earrings, necklaces, rings, bracelets, anklets and sets in gold, silver and rose tones. Order on WhatsApp · UPI or Cash on Delivery.">
+<meta name="theme-color" content="#122E27">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VYRA — Everyday Elegance">
+<meta property="og:title" content="Shop all jewellery · VYRA — Everyday Elegance">
+<meta property="og:description" content="Shop everyday earrings, necklaces, rings, bracelets, anklets and sets in gold, silver and rose tones. Order on WhatsApp · UPI or Cash on Delivery.">
+<meta property="og:image" content="assets/img/editorial-banner.jpg">
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/brand/png/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/brand/png/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Cormorant+Garamond:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/css/styles.css">
+<script src="assets/js/config.js" defer></script>
+<script src="assets/js/app.js" defer></script>
+<script src="assets/js/pages.js" defer></script>
+</head>
+<body data-page="shop">
+<a class="visually-hidden" href="#main">Skip to content</a>
+<div id="site-header"></div>
+<main id="main">
+
+<div class="container">
+  <div class="page-head">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span id="crumb-current">Shop</span></nav>
+    <h1 id="shop-title" class="h2">All jewellery</h1>
+    <p class="lead" id="shop-lead"></p>
+  </div>
+  <div class="cat-chips" id="cat-chips"></div>
+  <div class="toolbar">
+    <span class="toolbar__count" id="count" aria-live="polite"></span>
+    <div class="toolbar__btns">
+      <button class="btn btn--outline" id="filter-btn" aria-controls="filter-sheet"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span id="filter-btn-label">Filter</span></button>
+      <label class="select"><span class="visually-hidden">Sort by</span><select id="sort"></select></label>
+    </div>
+  </div>
+  <div class="grid" id="grid">
+    <div class="card"><div class="card__media skel"></div></div><div class="card"><div class="card__media skel"></div></div>
+    <div class="card"><div class="card__media skel"></div></div><div class="card"><div class="card__media skel"></div></div>
+  </div>
+  <div class="empty" id="empty" hidden><p>No pieces match these filters.</p><a class="btn btn--outline" href="shop.html">Clear all filters</a></div>
+  <div class="load-more" id="load-more" hidden><span id="lm-text"></span><button class="btn btn--outline" id="lm-btn">View more</button></div>
+</div>
+<div style="height:48px"></div>
+</main>
+<div id="site-footer"></div>
+</body>
+</html>

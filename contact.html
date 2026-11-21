@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contact us · VYRA</title>
+<meta name="description" content="Contact VYRA on WhatsApp, email or Instagram.">
+<meta name="theme-color" content="#122E27">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VYRA — Everyday Elegance">
+<meta property="og:title" content="Contact us · VYRA">
+<meta property="og:description" content="Contact VYRA on WhatsApp, email or Instagram.">
+<meta property="og:image" content="assets/img/editorial-banner.jpg">
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/brand/png/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/brand/png/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Cormorant+Garamond:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/css/styles.css">
+<script src="assets/js/config.js" defer></script>
+<script src="assets/js/app.js" defer></script>
+<script src="assets/js/pages.js" defer></script>
+</head>
+<body data-page="content">
+<a class="visually-hidden" href="#main">Skip to content</a>
+<div id="site-header"></div>
+<main id="main">
+<div class="container">
+  <div class="page-head"><nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span>Contact us</span></nav>
+  <p class="eyebrow">We're here to help</p><h1>Contact us</h1><p class="lead">The fastest way to reach us is WhatsApp. We reply <span class='ph'>10 am – 8 pm, Monday to Saturday</span>.</p></div>
+</div>
+<section class="section" style="padding-top:20px"><div class="container"><div class="prose">
+<div class="contact-cards" id="contact-cards"></div>
+<h2 id="grievance">Grievance officer</h2>
+<p>In line with the Consumer Protection (E-Commerce) Rules, 2020, you can reach our grievance officer:</p>
+<p><span id="g-officer" class="ph"></span><br>Email: <span id="g-email" class="ph"></span><br>Phone: <span id="g-phone" class="ph"></span></p>
+<p class="fine">We acknowledge complaints within 48 hours and aim to resolve them within one month.</p>
+<h2>Seller details</h2>
+<p><span id="s-name" class="ph"></span><br><span id="s-addr" class="ph"></span><br>GSTIN: <span id="s-gst" class="ph"></span></p>
+<script>
+document.addEventListener("DOMContentLoaded",function(){var C=window.VYRA_CONFIG,s=C.socials,I=VY.icons,e=VY.esc,se=C.seller||{};
+document.getElementById("contact-cards").innerHTML=
+'<a class="contact-card" target="_blank" rel="noopener" href="https://wa.me/'+String(C.whatsappNumber).replace(/\D/g,"")+'">'+I.wa+'<span><b>WhatsApp</b><span class="fine">Orders, sizing, photos &amp; videos</span></span></a>'+
+'<a class="contact-card" href="mailto:'+e(s.email)+'">'+I.mail+'<span><b>Email</b><span class="fine">'+e(s.email)+'</span></span></a>'+
+'<a class="contact-card" target="_blank" rel="noopener" href="'+e(s.instagram)+'">'+I.ig+'<span><b>Instagram</b><span class="fine">New drops &amp; styling</span></span></a>';
+[["g-officer",se.grievanceOfficer],["g-email",se.grievanceEmail],["g-phone",se.grievancePhone],["s-name",se.legalName],["s-addr",se.address],["s-gst",se.gstin]].forEach(function(x){document.getElementById(x[0]).textContent=x[1]||""});});
+</script>
+</div></div></section>
+</main>
+<div id="site-footer"></div>
+</body>
+</html>
