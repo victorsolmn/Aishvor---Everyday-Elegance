@@ -29,6 +29,7 @@ Then open http://localhost:8080
 
 ## Before launch checklist
 - [ ] `config.js`: real WhatsApp Business number, social links, email, seller and grievance details, then `showPlaceholderMarkers: false`
+- [ ] Test a real ₹1 UPI payment by scanning the checkout QR from GPay, PhonePe and Paytm
 - [ ] Shipping fee, free-shipping threshold and delivery days confirmed (`config.js` plus the Shipping/FAQ text)
 - [ ] Product claims confirmed with your supplier: anti-tarnish, lead and nickel safe, base metal, country of origin
 - [ ] Policies reviewed by your CA or legal adviser (all text highlighted in sand)
@@ -38,20 +39,26 @@ Then open http://localhost:8080
 - [ ] Analytics ID added in `config.js`
 - [ ] Delete `.frame.html` and `.test.html` (developer test pages)
 
-## Project status (updated 1 Dec 2026)
+## Project status (updated 2 Dec 2026)
 **Decided**
 - Brand renamed from VYRA to **AISHVOR** (1 Dec 2026, new kit in `~/Downloads/Aishvor Branding/`). Monogram, colours, fonts and tagline unchanged. SKUs and order IDs now start with `AV-`.
 - Phase 1 is a demand trial (1–2 months): catalogue site plus WhatsApp ordering, payment by UPI or COD, India only, no Shopify yet. Shopify comes later only if demand is proven; product columns are kept Shopify-import friendly.
 - Logo redraw approved. The mobile header shows the monogram plus the AISHVOR wordmark.
 - Order form collects name, phone, full address and pincode. The Google Sheet drives products and logs orders. Stock drops on *Confirmed* and is restored on *Cancelled*.
+- Payments: UPI pay-now to `aishvor@ptyes` (founder's personal account for now, with a short trust note; business account later) or Cash on Delivery (+₹49). Customers pay before WhatsApp confirmation.
+- Location: free OpenStreetMap pin plus India Post pincode lookup instead of Google Maps (no API key or billing). Google Places can be added later with a Maps API key.
+- Meesho bulk-upload template idea: dropped.
 
 **Done**
+- Checkout redesign (2 Dec 2026): 3-step indicator, floating-label fields, pincode auto-fills city/state (India Post API) with area suggestions, map pin (OpenStreetMap + Leaflet, Google Maps link sent with the order and stored in the Sheet), payment cards with nothing pre-selected and the button disabled until one is chosen
+- Checkout payments (2 Dec 2026): UPI pay-now screen (QR with exact amount + order ID, Open UPI app, Copy UPI ID, Save QR, personal-account trust note) and Cash on Delivery with a ₹49 fee
 - v1 site: all pages, design system, bag → WhatsApp flow, filters, search, wishlist, sold-out handling
 - Google Sheet backend script and setup guide (tested against a simulated spreadsheet)
 - Drafts of About, Founder's Story, FAQ, Care and all policies (placeholders highlighted)
 
 **Waiting on Victor**
-- Review the site and send feedback
+- Try the new checkout on a phone (pincode, map pin, UPI QR, COD) and send feedback
+- Test a real ₹1 UPI payment via the checkout QR (GPay, PhonePe, Paytm)
 - WhatsApp Business number, social handles, email, seller details, GSTIN, grievance officer
 - Shipping partner, fee and threshold, delivery days; payment gateway decision (later)
 - Supplier-confirmed product claims and materials; real products, prices and photos
@@ -59,7 +66,7 @@ Then open http://localhost:8080
 - Google Sheet setup (`apps-script/SETUP.md`)
 
 **Next up**
-1. Apply Victor's review changes
+1. Apply Victor's feedback on the new checkout
 2. Connect the real Google Sheet and test a live order end to end
 3. Deploy to Netlify on the AISHVOR domain and add analytics
 4. Launch checklist (above), then run the trial and build a demand report after 4–8 weeks

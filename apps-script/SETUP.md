@@ -54,3 +54,6 @@ This sets up one Google Sheet with two tabs:
 - **Stock Adjusted** shows when stock was reduced or restored.
 - **Your Notes** flags problems automatically: a price on the site that doesn't match the sheet, low stock, or an unknown SKU. Totals in the sheet are always recalculated from your Products prices.
 - Use **Your Notes** for UPI reference numbers, courier and tracking IDs, and so on.
+- **UPI orders:** the customer pays at checkout (QR or UPI app, with the order ID in the payment note), then sends the order on WhatsApp with a screenshot. Check that the money has actually reached your Paytm or bank app (screenshots can be faked) before setting Status to **Paid**.
+- **COD orders:** the ₹49 COD fee is already included in the Total.
+- **Map Link:** if the customer pinned their location at checkout, this column has a Google Maps link to their door. Share it with your courier.

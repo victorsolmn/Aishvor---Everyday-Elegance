@@ -42,6 +42,12 @@
     leaf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14Zm0 0 7-7"/></svg>',
     shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3 4.5 6v5.5c0 4.5 3.2 8 7.5 9.5 4.3-1.5 7.5-5 7.5-9.5V6L12 3Z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></svg>',
     check: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="24" cy="24" r="21"/><path d="m15 24.5 6 6 12-13"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>',
+    pinFill: '<svg viewBox="0 0 32 44"><path d="M16 43S2 27.6 2 16a14 14 0 0 1 28 0c0 11.6-14 27-14 27Z" fill="#122E27"/><circle cx="16" cy="16" r="5.5" fill="#DEC59E"/></svg>',
+    gps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>',
+    upi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M10 18.5h4"/><path d="M9.5 7h5M9.5 9.5h5M12.5 7c1.4 0 2 1 2 2.5S13.4 12 12 12H9.5l4 3.5"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
+    checkSm: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
     filter: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>'
   };
   VY.icons = I;
@@ -397,8 +403,10 @@
     const ship = shippingFor(sub);
     const blocked = lines.some((l) => !l.p.inStock || l.qty > l.p.stock);
 
-    if (cartView === "done") return; // done view is rendered by placeOrder()
+    if (cartView === "pay" && cart.count()) cartView = "bag"; // new items added after an unfinished payment
+    if (cartView === "done" || cartView === "pay") return; // rendered by placeOrder() / showPay()
     if (!lines.length) {
+      if (cartView === "bag" && VY.resumePay && VY.resumePay()) return; // unfinished UPI payment
       cartView = "bag"; title.textContent = "Your bag";
       body.innerHTML = `<div class="cart-empty">${I.bag.replace("<svg", '<svg width="64" height="64"')}<h3 class="h3" style="margin-bottom:8px">Your bag is empty</h3><p class="fine" style="margin-bottom:20px">Everyday pieces, ready when you are.</p><a class="btn btn--primary" href="${root}shop.html">Shop jewellery</a></div>`;
       foot.innerHTML = ""; foot.hidden = true; return;
@@ -440,34 +448,232 @@
     }
 
     if (cartView === "details") {
-      title.textContent = "Delivery details";
+      title.textContent = "Checkout";
       const d = store.get("customer", {});
       const pay = C.payments || [];
-      body.innerHTML = `<button class="back-link" data-back>${I.back} Back to bag</button>
-        <div class="order-summary-mini" style="margin-top:10px"><span>${cart.count()} item${cart.count() > 1 ? "s" : ""}</span><b>${inr(sub + ship)}</b></div>
-        <form class="form" id="order-form" novalidate>
-          <div class="field"><label for="f-name">Full name</label><input id="f-name" name="name" autocomplete="name" required value="${esc(d.name)}"><span class="field__err">Please enter your name.</span></div>
-          <div class="field"><label for="f-phone">Mobile number (WhatsApp)</label><input id="f-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile" required value="${esc(d.phone)}"><span class="field__err">Enter a valid 10-digit Indian mobile number.</span></div>
-          <div class="field"><label for="f-address">House / flat, street, area</label><textarea id="f-address" name="address" autocomplete="street-address" required>${esc(d.address)}</textarea><span class="field__err">Please enter your full address.</span></div>
-          <div class="field"><label for="f-landmark">Landmark (optional)</label><input id="f-landmark" name="landmark" value="${esc(d.landmark)}"></div>
-          <div class="field-row">
-            <div class="field"><label for="f-pin">Pincode</label><input id="f-pin" name="pincode" inputmode="numeric" autocomplete="postal-code" maxlength="6" required value="${esc(d.pincode)}"><span class="field__err">6-digit pincode.</span></div>
-            <div class="field"><label for="f-city">City</label><input id="f-city" name="city" autocomplete="address-level2" required value="${esc(d.city)}"><span class="field__err">Enter city.</span></div>
-          </div>
-          <div class="field"><label for="f-state">State</label><select id="f-state" name="state" autocomplete="address-level1" required><option value="">Select state</option>${STATES.map((s) => `<option${d.state === s ? " selected" : ""}>${s}</option>`).join("")}</select><span class="field__err">Select your state.</span></div>
-          <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="font-size:13px;font-weight:500;margin-bottom:6px">Payment</legend>
-            <div class="radio-cards">${pay.map((p, i) => `<label class="radio-card"><input type="radio" name="payment" value="${esc(p.id)}" ${(d.payment ? d.payment === p.id : i === 0) ? "checked" : ""}><b>${esc(p.label)}</b><span class="fine">${esc(p.note)}</span></label>`).join("")}</div>
-          </fieldset>
-          <div class="field"><label for="f-note">Note (optional)</label><input id="f-note" name="note" placeholder="Gift message, preferred delivery time…"></div>
-          <p class="fine">We use these details only to deliver your order. See our <a href="${root}privacy.html" style="text-decoration:underline">privacy policy</a>.</p>
-        </form>`;
-      foot.innerHTML = `<button class="btn btn--wa btn--block" data-place>${I.wa.replace("<svg", '<svg width="20" height="20"')} Send order on WhatsApp</button>
-        <p class="fine center" style="margin:10px 0 0">WhatsApp opens with your order ready — just tap send.</p>`;
-      body.onclick = (e) => { if (e.target.closest("[data-back]")) { cartView = "bag"; renderCart(); } };
-      // live-sanitise numeric fields
+      const thumbs = lines.slice(0, 3).map((l) => `<img src="${l.p.images[0]}" alt="">`).join("");
+      const fl = (id, name, label, attrs = "", val = "", err = "") => `<div class="fl"><input id="${id}" name="${name}" placeholder=" " value="${esc(val)}" ${attrs}><label for="${id}">${label}</label>${err ? `<span class="field__err">${err}</span>` : ""}</div>`;
+      body.innerHTML = `<div class="ck">
+        ${steps(2)}
+        <button type="button" class="ck-sum" data-sum aria-expanded="false">
+          <span class="ck-sum__thumbs">${thumbs}</span>
+          <span class="ck-sum__txt">${cart.count()} item${cart.count() > 1 ? "s" : ""} <u>View</u></span>
+          <b id="mini-total">${inr(sub + ship)}</b>
+        </button>
+        <div class="ck-sum__list" id="ck-sum-list" hidden>
+          ${lines.map((l) => `<div><span>${esc(l.p.name)} <small>· ${esc(l.p.tone)} × ${l.qty}</small></span><span>${inr(l.p.price * l.qty)}</span></div>`).join("")}
+          <div><span>Shipping</span><span>${ship ? inr(ship) : "Free"}</span></div>
+          <div id="ck-cod-row" hidden><span>COD fee</span><span>${inr(C.codFee || 0)}</span></div>
+          <button type="button" class="link" data-back style="margin-top:6px">${I.back} Edit bag</button>
+        </div>
+
+        <form id="order-form" novalidate>
+          <section class="ck-sec">
+            <h3 class="ck-sec__t"><span>1</span>Contact</h3>
+            ${fl("f-name", "name", "Full name", 'autocomplete="name" required', d.name, "Please enter your name")}
+            <div class="fl fl--prefix"><span class="fl__pre">+91</span><input id="f-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder=" " required value="${esc(d.phone)}"><label for="f-phone">WhatsApp number</label><span class="field__err">Enter a valid 10-digit mobile number</span></div>
+          </section>
+
+          <section class="ck-sec">
+            <h3 class="ck-sec__t"><span>2</span>Delivery address</h3>
+            <div class="ck-map" id="ck-map">
+              <button type="button" class="ck-locate" data-locate>${I.pin}<span><b>Use my current location</b><small>Pins you on the map and fills your address</small></span>${I.chev}</button>
+              <button type="button" class="ck-maplink" data-pickmap>or choose on map</button>
+              <div class="ck-map__box" id="ck-map-box" hidden>
+                <div class="ck-map__canvas" id="ck-map-canvas"></div>
+                <div class="ck-map__pin" aria-hidden="true">${I.pinFill}</div>
+                <button type="button" class="ck-map__gps" data-locate aria-label="Use my current location">${I.gps}</button>
+                <div class="ck-map__hint">Move the map to place the pin on your door</div>
+              </div>
+              <div class="ck-map__near" id="ck-map-near" hidden></div>
+              <div class="ck-map__done" id="ck-map-done" hidden><button type="button" class="btn btn--primary btn--block" data-confirm-pin>Confirm this location</button></div>
+              <div class="ck-pinned" id="ck-pinned" hidden>${I.pin}<span><b>Location pinned</b><small id="ck-pinned-txt"></small></span><button type="button" class="link" data-pickmap>Change</button></div>
+              <input type="hidden" name="lat" value="${esc(d.lat)}"><input type="hidden" name="lng" value="${esc(d.lng)}">
+            </div>
+            <div class="fl fl--pin">${'' }<input id="f-pin" name="pincode" inputmode="numeric" autocomplete="postal-code" maxlength="6" placeholder=" " required value="${esc(d.pincode)}"><label for="f-pin">Pincode</label><span class="fl__status" id="pin-status"></span><span class="field__err">Enter a valid 6-digit pincode</span></div>
+            <div class="ck-place" id="ck-place" hidden></div>
+            <div class="ck-cityrow" id="ck-cityrow" hidden>
+              ${fl("f-city", "city", "City / district", 'autocomplete="address-level2" required', d.city, "Enter your city")}
+              <div class="fl fl--select"><select id="f-state" name="state" autocomplete="address-level1" required><option value=""></option>${STATES.map((s) => `<option${d.state === s ? " selected" : ""}>${s}</option>`).join("")}</select><label for="f-state">State</label><span class="field__err">Select your state</span></div>
+            </div>
+            ${fl("f-house", "house", "Flat / house no., building", 'autocomplete="address-line1" required', d.house || (d.address && !d.area ? d.address : ""), "Please add your flat or house number")}
+            ${fl("f-area", "area", "Street, area, locality", 'autocomplete="address-line2" list="area-list" required', d.area, "Please add your street or area")}
+            <datalist id="area-list"></datalist>
+            ${fl("f-landmark", "landmark", "Landmark (optional)", "", d.landmark)}
+          </section>
+
+          <section class="ck-sec">
+            <h3 class="ck-sec__t"><span>3</span>Payment</h3>
+            <div class="paycards" role="radiogroup" aria-label="Payment method">
+              ${pay.map((p) => `<label class="paycard"><input type="radio" name="payment" value="${esc(p.id)}">
+                <span class="paycard__ic">${p.id === "COD" ? I.cash : I.upi}</span>
+                <span class="paycard__txt"><b>${p.id === "COD" ? "Cash on Delivery" : "UPI"}</b><small>${p.id === "COD" ? "Pay when your order arrives" : "GPay, PhonePe, Paytm & more"}</small></span>
+                <span class="paycard__amt">${p.id === "COD" ? `+${inr(C.codFee || 0)}` : `<em>Pay now</em>`}</span>
+                <span class="paycard__radio" aria-hidden="true"></span></label>`).join("")}
+            </div>
+            <p class="pay-hint" id="upi-hint" hidden>${I.shield}<span>We're a new brand, so UPI goes to our personal account for now. You can verify us before paying.</span></p>
+          </section>
+
+          <details class="ck-note"${d.note ? " open" : ""}><summary>+ Add a note <small>gift message, delivery time</small></summary>
+            <div class="fl"><input id="f-note" name="note" placeholder=" "><label for="f-note">Your note</label></div></details>
+        </form>
+        <p class="ck-privacy">${I.lock} Your details are used only to deliver your order. <a href="${root}privacy.html">Privacy</a></p>
+      </div>`;
+
+      const form = $("#order-form");
+      // ---- totals + CTA follow the payment choice (nothing pre-selected)
+      const syncPay = () => {
+        const m = (form.elements.payment || {}).value || "";
+        const cod = m === "COD" ? C.codFee || 0 : 0;
+        $("#mini-total").textContent = inr(sub + ship + cod);
+        $("#ck-cod-row").hidden = !cod;
+        $("#upi-hint").hidden = m !== "UPI";
+        const total = inr(sub + ship + cod);
+        foot.innerHTML = `<div class="ck-foot"><div class="ck-foot__sum"><span>Total</span><b>${total}</b><small>${ship ? "incl. " + inr(ship) + " shipping" : "Free shipping"}${cod ? " + COD fee" : ""}</small></div>
+          <button class="btn btn--primary ck-foot__cta" data-place ${m ? "" : "disabled"}>${m === "UPI" ? "Pay with UPI" : m === "COD" ? "Place order" : "Choose payment"}</button></div>`;
+      };
+      form.addEventListener("change", (e) => { if (e.target.name === "payment") { syncPay(); VY.track("add_payment_info", { payment_type: e.target.value }); } });
+      syncPay();
+
+      // ---- numeric-only fields, clear errors as people type
       ["f-phone", "f-pin"].forEach((id) => $("#" + id).addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, ""); }));
+      form.addEventListener("input", (e) => { const f = e.target.closest(".fl"); if (f) f.classList.remove("is-invalid"); });
+
+      // ---- pincode → city/state (India Post), area suggestions
+      const pinEl = $("#f-pin");
+      const showPlace = (city, state) => {
+        form.elements.city.value = city; form.elements.state.value = state;
+        $("#ck-place").innerHTML = `${I.checkSm}<span>${esc(city)}, ${esc(state)}</span><button type="button" class="link" data-edit-place>Edit</button>`;
+        $("#ck-place").hidden = false; $("#ck-cityrow").hidden = true;
+      };
+      const manualPlace = (msg) => { $("#ck-place").hidden = true; $("#ck-cityrow").hidden = false; if (msg) $("#pin-status").textContent = msg; };
+      const onPin = async () => {
+        const v = pinEl.value, st = $("#pin-status");
+        if (v.length < 6) { st.textContent = ""; st.className = "fl__status"; return; }
+        if (!/^[1-9]\d{5}$/.test(v)) { pinEl.closest(".fl").classList.add("is-invalid"); return; }
+        st.className = "fl__status is-loading"; st.textContent = "";
+        const r = await pincodeLookup(v);
+        if (pinEl.value !== v) return;
+        st.className = "fl__status";
+        if (r) {
+          st.className = "fl__status is-ok"; st.innerHTML = I.checkSm;
+          showPlace(r.city, r.state);
+          $("#area-list").innerHTML = r.areas.map((a) => `<option value="${esc(a)}">`).join("");
+          if (!form.elements.lat.value) VY._pinCenter = v; // map can start near this pincode
+        } else if (r === null) { st.className = "fl__status"; manualPlace(); pinEl.closest(".fl").classList.add("is-invalid"); pinEl.closest(".fl").querySelector(".field__err").textContent = "We couldn't find this pincode — please check it"; }
+        else manualPlace(); // service unreachable: let them type city/state
+      };
+      pinEl.addEventListener("input", onPin);
+      if (d.city && d.state && d.pincode) showPlace(d.city, d.state); else if (d.pincode) onPin();
+
+      // ---- map pin (OpenStreetMap; Google Maps link goes to the order)
+      if (d.lat && d.lng) pinned(d.lat, d.lng, d.near || "");
+
+      body.onclick = (e) => {
+        if (e.target.closest("[data-back]")) { cartView = "bag"; renderCart(); return; }
+        if (e.target.closest("[data-sum]")) { const b = e.target.closest("[data-sum]"), l = $("#ck-sum-list"); l.hidden = !l.hidden; b.setAttribute("aria-expanded", !l.hidden); return; }
+        if (e.target.closest("[data-edit-place]")) { manualPlace(); $("#f-city").focus(); return; }
+        if (e.target.closest("[data-locate]")) { openMap(form, true); return; }
+        if (e.target.closest("[data-pickmap]")) { openMap(form, false); return; }
+        if (e.target.closest("[data-confirm-pin]")) { const c = VY._map.getCenter(); pinned(c.lat, c.lng, $("#ck-map-near").dataset.short || ""); return; }
+      };
       foot.onclick = (e) => { if (e.target.closest("[data-place]")) placeOrder(lines, sub, ship); };
     }
+  }
+
+  // Step indicator for checkout
+  function steps(n) {
+    return `<ol class="ck-steps">${["Bag", "Details", "Pay"].map((s, i) => `<li class="${i + 1 < n ? "is-done" : i + 1 === n ? "is-on" : ""}">${s}</li>`).join("")}</ol>`;
+  }
+
+  /* ---------------- Pincode lookup (India Post) ---------------- */
+  const pinCache = {};
+  // returns {city, state, areas} · null if pincode doesn't exist · undefined if the service failed
+  async function pincodeLookup(pin) {
+    if (pin in pinCache) return pinCache[pin];
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000);
+      const r = await fetch("https://api.postalpincode.in/pincode/" + pin, { signal: ctl.signal }); clearTimeout(t);
+      const j = (await r.json())[0];
+      if (!j || j.Status !== "Success" || !j.PostOffice || !j.PostOffice.length) return (pinCache[pin] = null);
+      const po = j.PostOffice, fix = (s) => String(s || "").trim();
+      const state = STATES.find((s) => s.toLowerCase() === fix(po[0].State).toLowerCase()) || fix(po[0].State);
+      return (pinCache[pin] = { city: fix(po[0].District), state, areas: [...new Set(po.map((p) => fix(p.Name)))] });
+    } catch (e) { return undefined; }
+  }
+
+  /* ---------------- Map pin (Leaflet + OpenStreetMap, loaded on demand) ---------------- */
+  let leaflet;
+  const loadLeaflet = () => leaflet || (leaflet = new Promise((res, rej) => {
+    if (window.L) return res(window.L);
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(css);
+    const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
+    s.onload = () => (window.L ? res(window.L) : rej()); s.onerror = () => { leaflet = null; rej(); }; document.head.appendChild(s);
+  }));
+  const osm = (path) => fetch("https://nominatim.openstreetmap.org/" + path + (path.includes("?") ? "&" : "?") + "format=jsonv2&accept-language=en").then((r) => r.json());
+
+  async function openMap(form, useGps) {
+    const box = $("#ck-map-box");
+    $("#ck-pinned").hidden = true; $(".ck-locate").hidden = true; $(".ck-maplink").hidden = true;
+    box.hidden = false; $("#ck-map-done").hidden = false;
+    let L;
+    try { L = await loadLeaflet(); } catch (e) { box.hidden = true; $("#ck-map-done").hidden = true; $(".ck-locate").hidden = false; VY.toast("Map couldn't load — please type your address"); return; }
+    if (!VY._map || !document.body.contains(VY._map.getContainer())) {
+      const lat = Number(form.elements.lat.value), lng = Number(form.elements.lng.value);
+      const map = (VY._map = L.map("ck-map-canvas", { zoomControl: false, attributionControl: true }).setView(lat ? [lat, lng] : [22.5, 79], lat ? 17 : 4));
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+      L.control.zoom({ position: "bottomright" }).addTo(map);
+      let tm;
+      map.on("movestart", () => box.classList.add("is-moving"));
+      map.on("moveend", () => { box.classList.remove("is-moving"); clearTimeout(tm); tm = setTimeout(() => describe(map.getCenter(), form), 700); });
+      // start near the typed pincode if we have one
+      if (!lat && /^\d{6}$/.test(form.elements.pincode.value)) {
+        osm("search?country=India&postalcode=" + form.elements.pincode.value + "&limit=1").then((r) => { if (r[0]) map.setView([+r[0].lat, +r[0].lon], 15); }).catch(() => {});
+      }
+    }
+    setTimeout(() => VY._map.invalidateSize(), 60);
+    box.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (useGps) locate();
+  }
+
+  function locate() {
+    if (!navigator.geolocation) { VY.toast("Location isn't available on this device"); return; }
+    $("#ck-map-box").classList.add("is-locating");
+    navigator.geolocation.getCurrentPosition((p) => {
+      $("#ck-map-box").classList.remove("is-locating");
+      VY._map && VY._map.setView([p.coords.latitude, p.coords.longitude], 18);
+    }, (err) => {
+      $("#ck-map-box").classList.remove("is-locating");
+      VY.toast(err.code === 1 ? "Location permission denied — move the map to your address instead" : "Couldn't get your location — move the map instead");
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  }
+
+  // Reverse-geocode the pin: show "near …" and fill empty address fields
+  async function describe(c, form) {
+    const near = $("#ck-map-near"); if (!near) return;
+    if (VY._map && VY._map.getZoom() < 13) { near.hidden = false; near.textContent = "Zoom in to your street to place the pin"; near.dataset.short = ""; return; }
+    try {
+      const r = await osm(`reverse?lat=${c.lat.toFixed(6)}&lon=${c.lng.toFixed(6)}&zoom=18&addressdetails=1`);
+      const a = r.address || {};
+      const street = [a.house_number, a.road].filter(Boolean).join(" ");
+      const area = [street, a.neighbourhood || a.suburb || a.quarter || a.village].filter(Boolean).join(", ");
+      const city = a.city || a.town || a.county || a.state_district || "";
+      const short = [area, city].filter(Boolean).join(", ");
+      near.hidden = false; near.innerHTML = `${I.pin}<span>Near <b>${esc(short || r.display_name || "this spot")}</b></span>`; near.dataset.short = short;
+      if (!form.elements.area.value && area) { form.elements.area.value = area; }
+      if (a.postcode && /^\d{6}$/.test(a.postcode.replace(/\s/g, "")) && !form.elements.pincode.value) {
+        form.elements.pincode.value = a.postcode.replace(/\s/g, ""); form.elements.pincode.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    } catch (e) { near.hidden = true; }
+  }
+
+  function pinned(lat, lng, txt) {
+    const form = $("#order-form"); if (!form) return;
+    form.elements.lat.value = Number(lat).toFixed(6); form.elements.lng.value = Number(lng).toFixed(6);
+    form.dataset.near = txt || "";
+    $("#ck-map-box").hidden = true; $("#ck-map-done").hidden = true; $("#ck-map-near").hidden = true;
+    $(".ck-locate").hidden = true; $(".ck-maplink").hidden = true;
+    $("#ck-pinned").hidden = false; $("#ck-pinned-txt").textContent = txt ? "Near " + txt : `${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}`;
   }
   VY.renderCart = renderCart;
   VY.openCart = () => { cartView = "bag"; openPanel("cart"); };
@@ -480,17 +686,19 @@
     const rules = {
       name: (v) => v.trim().length >= 2,
       phone: (v) => /^[6-9]\d{9}$/.test(v),
-      address: (v) => v.trim().length >= 8,
       pincode: (v) => /^[1-9]\d{5}$/.test(v),
       city: (v) => v.trim().length >= 2,
-      state: (v) => !!v
+      state: (v) => !!v,
+      house: (v) => v.trim().length >= 1,
+      area: (v) => v.trim().length >= 3
     };
     Object.entries(rules).forEach(([n, fn]) => {
-      const el = form.elements[n], fld = el.closest(".field"), good = fn(el.value);
+      const el = form.elements[n], fld = el.closest(".fl, .field"), good = fn(el.value);
+      if (!good && (n === "city" || n === "state")) { $("#ck-cityrow") && ($("#ck-cityrow").hidden = false); $("#ck-place") && ($("#ck-place").hidden = true); }
       fld.classList.toggle("is-invalid", !good); el.setAttribute("aria-invalid", !good);
       if (!good) { ok = false; first = first || el; }
     });
-    if (first) first.focus();
+    if (first) { first.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => first.focus({ preventScroll: true }), 300); }
     return ok;
   }
 
@@ -504,7 +712,9 @@
     const form = $("#order-form");
     if (!validate(form)) { VY.toast("Please check the highlighted fields"); return; }
     const f = Object.fromEntries(new FormData(form).entries());
-    store.set("customer", { name: f.name, phone: f.phone, address: f.address, landmark: f.landmark, pincode: f.pincode, city: f.city, state: f.state, payment: f.payment });
+    const near = form.dataset.near || "";
+    store.set("customer", { name: f.name, phone: f.phone, house: f.house, area: f.area, landmark: f.landmark, pincode: f.pincode, city: f.city, state: f.state, lat: f.lat, lng: f.lng, near, note: f.note });
+    const mapUrl = f.lat && f.lng ? `https://maps.google.com/?q=${f.lat},${f.lng}` : "";
     const id = newOrderId();
     const payLabel = ((C.payments || []).find((p) => p.id === f.payment) || {}).label || f.payment;
     const codFee = f.payment === "COD" ? C.codFee || 0 : 0;
@@ -513,7 +723,7 @@
       orderId: id, createdAt: new Date().toISOString(),
       items: lines.map((l) => ({ sku: l.sku, name: l.p.name, tone: l.p.tone, qty: l.qty, price: l.p.price })),
       subtotal: sub, shipping: ship, codFee, total, payment: f.payment,
-      customer: { name: f.name.trim(), phone: f.phone, address: f.address.trim(), landmark: (f.landmark || "").trim(), pincode: f.pincode, city: f.city.trim(), state: f.state },
+      customer: { name: f.name.trim(), phone: f.phone, address: f.house.trim() + ", " + f.area.trim(), landmark: (f.landmark || "").trim(), pincode: f.pincode, city: f.city.trim(), state: f.state, mapUrl },
       note: (f.note || "").trim(), page: location.href
     };
 
@@ -524,37 +734,132 @@
       catch (e) { try { navigator.sendBeacon(C.sheetApiUrl, new Blob([body], { type: "text/plain" })); } catch (e2) {} }
     }
 
-    // 2) Build WhatsApp message
-    const L = [];
-    L.push("Hi AISHVOR! I'd like to place an order.");
-    L.push("", "Order ID: " + id, "");
-    order.items.forEach((it, i) => L.push(`${i + 1}. ${it.name} (${it.tone} tone) x ${it.qty} = ${inr(it.price * it.qty)}  [${it.sku}]`));
-    L.push("", "Subtotal: " + inr(sub), "Shipping: " + (ship ? inr(ship) : "Free"));
-    if (codFee) L.push("COD fee: " + inr(codFee));
-    L.push("Total: " + inr(total), "Payment: " + payLabel, "");
-    L.push("Name: " + order.customer.name, "Phone: " + order.customer.phone);
-    L.push("Address: " + order.customer.address + (order.customer.landmark ? ", near " + order.customer.landmark : "") + ", " + order.customer.city + ", " + order.customer.state + " - " + order.customer.pincode);
-    if (order.note) L.push("Note: " + order.note);
-    const waUrl = "https://wa.me/" + String(C.whatsappNumber || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(L.join("\n"));
+    VY.track("whatsapp_order", { value: total, currency: "INR", transaction_id: id, payment_type: f.payment, items: order.items.map((i) => ({ item_id: i.sku, item_name: i.name, quantity: i.qty, price: i.price })) });
+    cart.clear();
 
-    VY.track("whatsapp_order", { value: total, currency: "INR", transaction_id: id, items: order.items.map((i) => ({ item_id: i.sku, item_name: i.name, quantity: i.qty, price: i.price })) });
+    // 2a) UPI: show the pay screen first; WhatsApp opens from there
+    if (f.payment === "UPI" && C.upi && C.upi.id) {
+      store.set("pendingPay", { order, at: Date.now() });
+      showPay(order);
+      return;
+    }
+
+    // 2b) COD (or no UPI configured): open WhatsApp now, synchronously inside the tap so it isn't blocked
+    const waUrl = waLink(order, "Payment: " + payLabel + (codFee ? ` (incl. ${inr(codFee)} COD fee)` : ""));
     store.set("lastOrder", { id, waUrl, total, at: Date.now() });
-
-    // 3) Open WhatsApp (synchronously inside the tap so it isn't blocked)
     const w = window.open(waUrl, "_blank", "noopener");
     if (!w) setTimeout(() => { location.href = waUrl; }, 50);
+    showDone(id, waUrl, `We've opened WhatsApp with your order. <b>Tap send</b> and we'll confirm it there. Please keep <b>${inr(total)}</b> ready in cash for the delivery person.`);
+  }
 
-    // 4) Show confirmation and clear the bag
-    cart.clear();
+  // WhatsApp message for an order; payLine describes the payment status
+  function waLink(order, payLine, extra = []) {
+    const c = order.customer, L = [];
+    L.push("Hi AISHVOR! I'd like to place an order.");
+    L.push("", "Order ID: " + order.orderId, "");
+    order.items.forEach((it, i) => L.push(`${i + 1}. ${it.name} (${it.tone} tone) x ${it.qty} = ${inr(it.price * it.qty)}  [${it.sku}]`));
+    L.push("", "Subtotal: " + inr(order.subtotal), "Shipping: " + (order.shipping ? inr(order.shipping) : "Free"));
+    if (order.codFee) L.push("COD fee: " + inr(order.codFee));
+    L.push("Total: " + inr(order.total), payLine, ...extra, "");
+    L.push("Name: " + c.name, "Phone: " + c.phone);
+    L.push("Address: " + c.address + (c.landmark ? ", near " + c.landmark : "") + ", " + c.city + ", " + c.state + " - " + c.pincode);
+    if (c.mapUrl) L.push("Map pin: " + c.mapUrl);
+    if (order.note) L.push("Note: " + order.note);
+    return "https://wa.me/" + String(C.whatsappNumber || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(L.join("\n"));
+  }
+
+  function showDone(id, waUrl, msg) {
     cartView = "done";
     $("#cart-title").textContent = "Order created";
     $("#cart-body").innerHTML = `<div class="done">${I.check}<p class="eyebrow" style="margin-top:8px">Your order ID</p><div class="order-id">${id}</div>
-      <p>We've opened WhatsApp with your order. <b>Tap send</b> and we'll confirm availability and payment there.</p>
-      <p class="fine">Didn't open? Use the button below.</p></div>`;
+      <p>${msg}</p>
+      <p class="fine">WhatsApp didn't open? Use the button below.</p></div>`;
+    $("#cart-foot").hidden = false;
     $("#cart-foot").innerHTML = `<a class="btn btn--wa btn--block" href="${waUrl}" target="_blank" rel="noopener">${I.wa.replace("<svg", '<svg width="20" height="20"')} Open WhatsApp again</a>
       <button class="btn btn--outline btn--block" style="margin-top:10px" data-close-done>Continue shopping</button>`;
     $("#cart-foot").onclick = (e) => { if (e.target.closest("[data-close-done]")) { cartView = "bag"; closeAll(); } };
   }
+
+  /* ---------------- UPI pay screen ---------------- */
+  const QR_LIB = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
+  let qrLib;
+  const loadQR = () => qrLib || (qrLib = new Promise((res, rej) => {
+    if (window.qrcode) return res(window.qrcode);
+    const s = document.createElement("script");
+    s.src = QR_LIB; s.async = true; s.crossOrigin = "anonymous";
+    s.onload = () => (window.qrcode ? res(window.qrcode) : rej()); s.onerror = () => { qrLib = null; rej(); };
+    document.head.appendChild(s);
+  }));
+  const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const upiUri = (o) => "upi://pay?" + [["pa", C.upi.id], ["pn", C.upi.payeeName || "AISHVOR"], ["am", o.total.toFixed(2)], ["cu", "INR"], ["tn", "Order " + o.orderId]]
+    .map(([k, v]) => k + "=" + encodeURIComponent(v).replace(/%40/g, "@")).join("&");
+
+  function copyText(t, done) {
+    const ok = () => VY.toast(done);
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, () => VY.toast(t));
+    else { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); ok(); } catch (e) { VY.toast(t); } a.remove(); }
+  }
+
+  function showPay(order) {
+    cartView = "pay";
+    const u = C.upi;
+    const paidUrl = waLink(order, "Payment: UPI — PAID to " + u.id, ["(Payment screenshot attached)"]);
+    const helpUrl = waLink(order, "Payment: UPI — not paid yet, please help me pay");
+    $("#cart-title").textContent = "Pay by UPI";
+    $("#cart-foot").hidden = false;
+    $("#cart-body").innerHTML = `${steps(3)}<div class="pay">
+      <p class="eyebrow">Order ${esc(order.orderId)}</p>
+      <div class="pay__amount">${inr(order.total)}</div>
+      <p class="fine">Pay this exact amount to <b>${esc(u.payeeName || "AISHVOR")}</b></p>
+      <div class="pay__qr" id="pay-qr" aria-label="UPI QR code for ${inr(order.total)}"><span class="fine">Loading QR…</span></div>
+      <p class="fine center">${isPhone() ? "Paying on this phone? Tap <b>Open UPI app</b>, or save the QR and choose it from your gallery in any UPI app." : "Scan with GPay, PhonePe, Paytm or any UPI app."}</p>
+      <div class="pay__actions">
+        ${isPhone() ? `<a class="btn btn--primary btn--block" href="${esc(upiUri(order))}" data-upi-open>Open UPI app</a>` : ""}
+        <div class="pay__row">
+          <button class="btn btn--outline" type="button" data-copy-upi>Copy UPI ID</button>
+          <a class="btn btn--outline" id="pay-dl" download="AISHVOR-${esc(order.orderId)}-UPI.png" hidden>Save QR</a>
+        </div>
+        <div class="pay__id"><span>UPI ID</span><b>${esc(u.id)}</b></div>
+      </div>
+      <div class="trust-note">
+        <h3>A quick note</h3>
+        <p>We're just starting out, so payments go to our founder's personal UPI. Want to check we're genuine? <a href="https://wa.me/${String(C.whatsappNumber || "").replace(/\D/g, "")}" target="_blank" rel="noopener" style="text-decoration:underline">WhatsApp us</a> first, or choose Cash on Delivery.</p>
+        <p class="fine">We'll never ask for your UPI PIN or OTP.</p>
+      </div>
+    </div>`;
+    $("#cart-foot").innerHTML = `<a class="btn btn--wa btn--block" href="${paidUrl}" target="_blank" rel="noopener" data-paid>${I.wa.replace("<svg", '<svg width="20" height="20"')} I've paid · Send order on WhatsApp</a>
+      <p class="fine center" style="margin:10px 0 0">Attach your payment screenshot in WhatsApp, then tap send.</p>
+      <a class="link center" style="display:block;margin-top:8px" href="${helpUrl}" target="_blank" rel="noopener" data-paid>Trouble paying? Send the order and we'll help</a>`;
+
+    $("#cart-body").onclick = (e) => { if (e.target.closest("[data-copy-upi]")) copyText(u.id, "UPI ID copied"); };
+    $("#cart-foot").onclick = (e) => {
+      const a = e.target.closest("[data-paid]"); if (!a) return;
+      store.set("pendingPay", null);
+      store.set("lastOrder", { id: order.orderId, waUrl: a.href, total: order.total, at: Date.now() });
+      VY.track("upi_whatsapp", { transaction_id: order.orderId, paid: !/help/i.test(a.textContent) });
+      setTimeout(() => showDone(order.orderId, a.href, "We've opened WhatsApp with your order. <b>Attach your payment screenshot and tap send.</b> We'll confirm once the payment reaches us."), 300);
+    };
+
+    loadQR().then((qrcode) => {
+      const q = qrcode(0, "M"); q.addData(upiUri(order)); q.make();
+      const n = q.getModuleCount(), m = 4, s = 8, size = (n + m * 2) * s;
+      const cv = document.createElement("canvas"); cv.width = cv.height = size;
+      const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, size, size); g.fillStyle = "#122E27";
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect((c + m) * s, (r + m) * s, s, s);
+      const box = $("#pay-qr"); if (!box) return;
+      const url = cv.toDataURL("image/png");
+      box.innerHTML = `<img src="${url}" alt="UPI QR code — pay ${inr(order.total)} to ${esc(u.id)}" width="220" height="220">`;
+      const dl = $("#pay-dl"); if (dl) { dl.href = url; dl.hidden = false; }
+    }).catch(() => {
+      const box = $("#pay-qr"); if (box) box.innerHTML = `<span class="fine">QR couldn't load. Pay to the UPI ID below, or use “Open UPI app”.</span>`;
+    });
+  }
+  // reopen an unfinished UPI payment (e.g. after the page reloaded)
+  VY.resumePay = () => {
+    const p = store.get("pendingPay", null);
+    if (!p || !p.order || Date.now() - p.at > 60 * 60 * 1000 || cart.count()) return false;
+    showPay(p.order); return true;
+  };
 
   /* ---------------- Boot ---------------- */
   document.addEventListener("DOMContentLoaded", () => {

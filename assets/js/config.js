@@ -15,13 +15,19 @@ window.AISHVOR_CONFIG = {
   dispatchDays: "1–2",
   freeShippingThreshold: 999,
   shippingFee: 79,
-  codFee: 0,
+  codFee: 49, // extra charge for Cash on Delivery
 
   // How customers can pay (shown on site and in the order form)
   payments: [
-    { id: "UPI", label: "UPI", note: "Pay to our UPI ID after we confirm on WhatsApp" },
-    { id: "COD", label: "Cash on Delivery", note: "Pay in cash when your order arrives" }
+    { id: "UPI", label: "UPI", note: "Pay now · scan QR or use any UPI app" },
+    { id: "COD", label: "Cash on Delivery", note: "Pay in cash on delivery · +₹49" }
   ],
+
+  // UPI details shown at checkout (QR is generated with the exact amount + order ID)
+  upi: {
+    id: "aishvor@ptyes",
+    payeeName: "AISHVOR"
+  },
 
   // Rotating messages in the top bar
   announcements: [

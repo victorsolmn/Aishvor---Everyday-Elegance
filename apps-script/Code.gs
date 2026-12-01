@@ -14,7 +14,7 @@ const ORDERS = 'Orders';
 const PRODUCT_HEADERS = ['SKU', 'Name', 'Category', 'Tone', 'Group', 'Price', 'MRP', 'Stock', 'Badge', 'Occasion', 'Style',
   'Image1', 'Image2', 'Image3', 'Image4', 'Description', 'Base Metal', 'Plating', 'Stone', 'Closure', 'Size', 'Weight', 'Care',
   'Active', 'Sort', 'Added'];
-const ORDER_HEADERS = ['Order ID', 'Created', 'Status', 'Name', 'Phone', 'Address', 'Landmark', 'Pincode', 'City', 'State',
+const ORDER_HEADERS = ['Order ID', 'Created', 'Status', 'Name', 'Phone', 'Address', 'Landmark', 'Pincode', 'City', 'State', 'Map Link',
   'Payment', 'Items', 'Subtotal', 'Shipping', 'COD Fee', 'Total', 'Customer Note', 'Stock Adjusted', 'Your Notes', 'Items JSON'];
 const STATUSES = ['New', 'Confirmed', 'Paid', 'Shipped', 'Delivered', 'Cancelled'];
 const DEDUCT_ON = ['Confirmed', 'Paid', 'Shipped', 'Delivered'];
@@ -120,7 +120,7 @@ function doPost(e) {
     sh.appendRow([
       o.orderId, new Date(), 'New',
       safe_(c.name), "'" + String(c.phone || '').replace(/\D/g, ''), safe_(c.address), safe_(c.landmark), "'" + String(c.pincode || '').replace(/\D/g, ''),
-      safe_(c.city), safe_(c.state), safe_(o.payment),
+      safe_(c.city), safe_(c.state), mapLink_(c.mapUrl), safe_(o.payment),
       items.map(function (i) { return i.sku + ' · ' + i.name + ' (' + i.tone + ') × ' + i.qty + ' @ ₹' + i.price; }).join('\n'),
       subtotal, shipping, cod, subtotal + shipping + cod,
       safe_(o.note), '', notes.join('; '), JSON.stringify(items)
@@ -184,5 +184,7 @@ function applyStock_(orders, row) {
 
 /* ---------------------------------------------------------------- helpers */
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+// Only accept a plain Google Maps pin link
+function mapLink_(u) { u = String(u || ''); return /^https:\/\/maps\.google\.com\/\?q=-?\d{1,3}\.\d+,-?\d{1,3}\.\d+$/.test(u) ? u : ''; }
 // Prevent spreadsheet formula injection from customer-typed text
 function safe_(v) { v = String(v == null ? '' : v).slice(0, 500); return /^[=+\-@]/.test(v) ? "'" + v : v; }
