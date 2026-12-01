@@ -1,7 +1,7 @@
-/* VYRA — per-page renderers (home, shop, product, wishlist) */
+/* AISHVOR — per-page renderers (home, shop, product, wishlist) */
 (function () {
   "use strict";
-  const VY = window.VY, C = window.VYRA_CONFIG || {};
+  const VY = window.VY, C = window.AISHVOR_CONFIG || {};
   const { $, $$, esc, inr, slug, root } = VY;
   const page = document.body.dataset.page;
 
@@ -58,7 +58,7 @@
       const catName = VY.CATS.find((c) => slug(c) === state.c);
       const title = state.q ? `Results for “${state.q}”` : catName || (state.o ? `${cap(state.o)} edit` : "All jewellery");
       $("#shop-title").textContent = title;
-      document.title = `${title} · VYRA — Everyday Elegance`;
+      document.title = `${title} · AISHVOR — Everyday Elegance`;
       $("#crumb-current").textContent = title;
       $("#shop-lead").textContent = catName ? LEADS[state.c] || "" : state.q ? "" : "Everyday pieces in gold, silver and rose tones — light, refined and made to be worn.";
       $("#cat-chips").innerHTML = [`<a class="chip${!state.c ? " is-on" : ""}" href="${root}shop.html">All</a>`]
@@ -157,7 +157,7 @@
     const wrap = $("#pdp");
     if (!p) { wrap.innerHTML = `<div class="empty">This piece isn't available. <a href="${root}shop.html">Browse all jewellery</a></div>`; return; }
     VY.addRecent(p.sku);
-    document.title = `${p.name} (${p.tone} tone) · VYRA`;
+    document.title = `${p.name} (${p.tone} tone) · AISHVOR`;
     $('meta[name="description"]')?.setAttribute("content", `${p.name} in ${p.tone.toLowerCase()} tone — ${p.description} ${inr(p.price)}. Order on WhatsApp, UPI or Cash on Delivery.`);
     $("#crumb-cat").innerHTML = `<a href="${root}shop.html?c=${p.catSlug}">${esc(p.category)}</a>`;
     $("#crumb-current").textContent = p.name;
@@ -186,7 +186,7 @@
           ${p.inStock ? `<div class="qty" role="group" aria-label="Quantity"><button type="button" data-q="-1" aria-label="Decrease">−</button><input id="qty" type="number" value="1" min="1" max="${max}" inputmode="numeric" aria-label="Quantity" readonly><button type="button" data-q="1" aria-label="Increase">+</button></div>
           <button class="btn btn--primary" data-add>Add to bag</button>
           <button class="btn btn--outline" data-buy>${VY.icons.wa.replace("<svg", '<svg width="18" height="18"')} Order now on WhatsApp</button>`
-          : `<a class="btn btn--outline" style="grid-column:1/-1" target="_blank" rel="noopener" href="https://wa.me/${String(C.whatsappNumber).replace(/\D/g, "")}?text=${encodeURIComponent(`Hi VYRA! Please tell me when ${p.name} (${p.tone} tone) [${p.sku}] is back in stock.`)}">${VY.icons.wa.replace("<svg", '<svg width="18" height="18"')} Notify me on WhatsApp</a>`}
+          : `<a class="btn btn--outline" style="grid-column:1/-1" target="_blank" rel="noopener" href="https://wa.me/${String(C.whatsappNumber).replace(/\D/g, "")}?text=${encodeURIComponent(`Hi AISHVOR! Please tell me when ${p.name} (${p.tone} tone) [${p.sku}] is back in stock.`)}">${VY.icons.wa.replace("<svg", '<svg width="18" height="18"')} Notify me on WhatsApp</a>`}
         </div>
         <div class="trust-chips">
           <span>${VY.icons.leaf}<span class="ph">Skin-friendly</span></span>
@@ -245,7 +245,7 @@
 
     // Structured data for Google
     const ld = document.createElement("script"); ld.type = "application/ld+json";
-    ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "Product", name: p.name, sku: p.sku, description: p.description, brand: { "@type": "Brand", name: "VYRA" }, image: p.isPlaceholderImg ? undefined : p.images,
+    ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "Product", name: p.name, sku: p.sku, description: p.description, brand: { "@type": "Brand", name: "AISHVOR" }, image: p.isPlaceholderImg ? undefined : p.images,
       offers: { "@type": "Offer", priceCurrency: "INR", price: p.price, availability: "https://schema.org/" + (p.inStock ? "InStock" : "OutOfStock"), url: location.href } });
     document.head.appendChild(ld);
     VY.track("view_item", { currency: "INR", value: p.price, items: [{ item_id: p.sku, item_name: p.name, price: p.price }] });

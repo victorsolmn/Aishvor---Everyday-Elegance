@@ -1,8 +1,8 @@
 /* =========================================================================
-   VYRA site settings — the ONLY file you normally need to edit.
+   AISHVOR site settings — the ONLY file you normally need to edit.
    Anything marked PLACEHOLDER must be confirmed before launch.
    ========================================================================= */
-window.VYRA_CONFIG = {
+window.AISHVOR_CONFIG = {
   // WhatsApp number that receives orders: country code + number, digits only.
   whatsappNumber: "919000000000", // PLACEHOLDER
 

@@ -1,11 +1,11 @@
-# VYRA — Everyday Elegance · website
+# AISHVOR — Everyday Elegance · website
 
 A mobile-first catalogue site for the WhatsApp ordering trial. It's plain HTML, CSS and JavaScript, so there's no build step and it can be hosted for free (Netlify).
 
 ## How ordering works
 Browse → Add to bag → Delivery details (name, phone, address, pincode) → **Send order on WhatsApp**
 - The order is logged to the Google Sheet (**Orders** tab, Status *New*).
-- WhatsApp opens with the full order message typed out, including the order ID `VY-YYMMDD-XXXX`.
+- WhatsApp opens with the full order message typed out, including the order ID `AV-YYMMDD-XXXX`.
 - You confirm in chat and take payment by UPI or Cash on Delivery. Setting Status to *Confirmed* in the sheet reduces stock.
 
 ## Files
@@ -38,10 +38,11 @@ Then open http://localhost:8080
 - [ ] Analytics ID added in `config.js`
 - [ ] Delete `.frame.html` and `.test.html` (developer test pages)
 
-## Project status (updated 22 Nov 2026)
+## Project status (updated 1 Dec 2026)
 **Decided**
+- Brand renamed from VYRA to **AISHVOR** (1 Dec 2026, new kit in `~/Downloads/Aishvor Branding/`). Monogram, colours, fonts and tagline unchanged. SKUs and order IDs now start with `AV-`.
 - Phase 1 is a demand trial (1–2 months): catalogue site plus WhatsApp ordering, payment by UPI or COD, India only, no Shopify yet. Shopify comes later only if demand is proven; product columns are kept Shopify-import friendly.
-- Logo redraw approved. The mobile header shows the monogram plus the VYRA wordmark.
+- Logo redraw approved. The mobile header shows the monogram plus the AISHVOR wordmark.
 - Order form collects name, phone, full address and pincode. The Google Sheet drives products and logs orders. Stock drops on *Confirmed* and is restored on *Cancelled*.
 
 **Done**
@@ -60,5 +61,5 @@ Then open http://localhost:8080
 **Next up**
 1. Apply Victor's review changes
 2. Connect the real Google Sheet and test a live order end to end
-3. Deploy to Netlify on the VYRA domain and add analytics
+3. Deploy to Netlify on the AISHVOR domain and add analytics
 4. Launch checklist (above), then run the trial and build a demand report after 4–8 weeks

@@ -1,12 +1,12 @@
 /* =========================================================================
-   VYRA — site script
+   AISHVOR — site script
    - Loads the catalogue (Google Sheet via Apps Script, or data/products.json)
    - Renders header, footer, menu, search, bag drawer
    - Bag → customer details → order logged to Sheet → WhatsApp message
    ========================================================================= */
 (function () {
   "use strict";
-  const C = window.VYRA_CONFIG || {};
+  const C = window.AISHVOR_CONFIG || {};
   const VY = (window.VY = window.VY || {});
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -14,8 +14,8 @@
   const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
   const slug = (s) => String(s || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const store = {
-    get(k, d) { try { const v = localStorage.getItem("vyra_" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem("vyra_" + k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
+    get(k, d) { try { const v = localStorage.getItem("aishvor_" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem("aishvor_" + k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
   };
   const root = document.documentElement.dataset.root || "";
   Object.assign(VY, { $, $$, esc, inr, slug, store, root });
@@ -222,7 +222,7 @@
   function socialLinks(cls) {
     const s = C.socials || {};
     const L = [["instagram", I.ig, "Instagram"], ["threads", I.threads, "Threads"], ["x", I.x, "X"], ["facebook", I.fb, "Facebook"], ["whatsapp", I.wa, "WhatsApp"], ["email", I.mail, "Email"]];
-    return `<div class="${cls}">${L.filter(([k]) => s[k]).map(([k, ic, label]) => `<a class="icon-btn" href="${k === "email" ? "mailto:" + esc(s[k]) : esc(s[k])}" ${k === "email" ? "" : 'target="_blank" rel="noopener"'} aria-label="VYRA on ${label}">${ic}</a>`).join("")}</div>`;
+    return `<div class="${cls}">${L.filter(([k]) => s[k]).map(([k, ic, label]) => `<a class="icon-btn" href="${k === "email" ? "mailto:" + esc(s[k]) : esc(s[k])}" ${k === "email" ? "" : 'target="_blank" rel="noopener"'} aria-label="AISHVOR on ${label}">${ic}</a>`).join("")}</div>`;
   }
 
   function renderChrome() {
@@ -236,9 +236,9 @@
             <button class="icon-btn" data-open="menu" aria-label="Open menu" aria-controls="menu-drawer">${I.menu}</button>
             <button class="icon-btn" data-open="search" aria-label="Search">${I.search}</button>
           </div>
-          <a href="${root}index.html" class="logo" aria-label="VYRA home">
-            <img class="logo__mono" src="${root}assets/brand/vyra-monogram.svg" alt="" width="40" height="44">
-            <img class="logo__word" src="${root}assets/brand/vyra-wordmark.svg" alt="VYRA" width="80" height="18">
+          <a href="${root}index.html" class="logo" aria-label="AISHVOR home">
+            <img class="logo__mono" src="${root}assets/brand/aishvor-monogram.svg" alt="" width="40" height="44">
+            <img class="logo__word" src="${root}assets/brand/aishvor-wordmark.svg" alt="AISHVOR" width="118" height="18">
           </a>
           <div class="site-header__right">
             <a class="icon-btn" href="${root}wishlist.html" aria-label="Wishlist">${I.heart}<span class="badge-count" data-wish-count></span></a>
@@ -264,7 +264,7 @@
     shell.innerHTML = `
       <div class="overlay" data-close></div>
       <aside class="drawer drawer--left" id="menu-drawer" aria-label="Menu" aria-hidden="true">
-        <div class="drawer__head"><img src="${root}assets/brand/vyra-wordmark.svg" alt="VYRA" style="height:16px"><button class="icon-btn" data-close aria-label="Close menu">${I.close}</button></div>
+        <div class="drawer__head"><img src="${root}assets/brand/aishvor-wordmark.svg" alt="AISHVOR" style="height:16px"><button class="icon-btn" data-close aria-label="Close menu">${I.close}</button></div>
         <div class="drawer__body">
           <ul class="menu-list">
             <li><a href="${root}shop.html">Shop all ${I.chev}</a></li>
@@ -306,7 +306,7 @@
         <div class="container">
           <div class="site-footer__top">
             <div class="site-footer__brand">
-              <img src="${root}assets/brand/vyra-lockup-sand-transparent.svg" alt="VYRA — Everyday Elegance" width="150" height="152">
+              <img src="${root}assets/brand/aishvor-lockup-sand-transparent.svg" alt="AISHVOR — Everyday Elegance" width="150" height="152">
               <p style="opacity:.85;max-width:34ch">Refined everyday jewellery, made to be worn — not saved for later.</p>
               ${socialLinks("social")}
             </div>
@@ -319,7 +319,7 @@
           </div>
           <div class="pay-chips" aria-label="Payment methods">${(C.payments || []).map((p) => `<span>${esc(p.label)}</span>`).join("")}</div>
           <div class="site-footer__legal" style="margin-top:22px">
-            <span>© ${new Date().getFullYear()} VYRA. All rights reserved.</span>
+            <span>© ${new Date().getFullYear()} AISHVOR. All rights reserved.</span>
             <span><span class="ph">${esc(s.legalName)}</span> · <span class="ph">${esc(s.address)}</span></span>
           </div>
         </div>
@@ -497,7 +497,7 @@
   function newOrderId() {
     const d = new Date(), p = (n) => String(n).padStart(2, "0");
     const rnd = Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, "X");
-    return `VY-${String(d.getFullYear()).slice(2)}${p(d.getMonth() + 1)}${p(d.getDate())}-${rnd}`;
+    return `AV-${String(d.getFullYear()).slice(2)}${p(d.getMonth() + 1)}${p(d.getDate())}-${rnd}`;
   }
 
   function placeOrder(lines, sub, ship) {
@@ -526,7 +526,7 @@
 
     // 2) Build WhatsApp message
     const L = [];
-    L.push("Hi VYRA! I'd like to place an order.");
+    L.push("Hi AISHVOR! I'd like to place an order.");
     L.push("", "Order ID: " + id, "");
     order.items.forEach((it, i) => L.push(`${i + 1}. ${it.name} (${it.tone} tone) x ${it.qty} = ${inr(it.price * it.qty)}  [${it.sku}]`));
     L.push("", "Subtotal: " + inr(sub), "Shipping: " + (ship ? inr(ship) : "Free"));

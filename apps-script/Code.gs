@@ -1,5 +1,5 @@
 /**
- * VYRA — Google Sheet backend (Apps Script web app)
+ * AISHVOR — Google Sheet backend (Apps Script web app)
  *
  *  GET  ?action=products  → live product list for the website (from the "Products" tab)
  *  POST {action:"order"}  → adds a row to the "Orders" tab with Status = New
@@ -45,7 +45,7 @@ function setup() {
   o.setColumnWidth(ORDER_HEADERS.indexOf('Items') + 1, 320);
   o.setColumnWidth(ORDER_HEADERS.indexOf('Address') + 1, 260);
   o.hideColumns(ORDER_HEADERS.indexOf('Items JSON') + 1);
-  SpreadsheetApp.getUi().alert('VYRA sheet is ready. Next: import products, then Deploy → New deployment → Web app.');
+  SpreadsheetApp.getUi().alert('AISHVOR sheet is ready. Next: import products, then Deploy → New deployment → Web app.');
 }
 
 function ensureSheet_(ss, name, headers) {
@@ -92,7 +92,7 @@ function doPost(e) {
     if (body.action !== 'order' || !body.order) return json_({ ok: false, error: 'bad request' });
     const o = body.order;
     const c = o.customer || {};
-    if (!/^VY-\d{6}-[A-Z0-9]{4}$/.test(o.orderId || '')) return json_({ ok: false, error: 'bad id' });
+    if (!/^AV-\d{6}-[A-Z0-9]{4}$/.test(o.orderId || '')) return json_({ ok: false, error: 'bad id' });
 
     const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ORDERS);
     // ignore duplicate submissions of the same order

@@ -6,7 +6,7 @@ This sets up one Google Sheet with two tabs:
 - **Orders**: every "Send order on WhatsApp" lands here automatically with Status **New**.
 
 ## 1. Create the Sheet and add the script
-1. Go to sheets.google.com and create a blank sheet. Name it **VYRA – Products & Orders**.
+1. Go to sheets.google.com and create a blank sheet. Name it **AISHVOR – Products & Orders**.
 2. Click **Extensions → Apps Script**.
 3. Delete the sample code, paste in everything from `apps-script/Code.gs`, and click **Save** 💾.
 4. In the toolbar's function dropdown pick **setup**, then click **Run**.
@@ -19,7 +19,7 @@ This sets up one Google Sheet with two tabs:
 
 | Column | What to put |
 |---|---|
-| SKU | Unique code, e.g. `VY-ER-007`. Never reuse or change it once orders exist. |
+| SKU | Unique code, e.g. `AV-ER-007`. Never reuse or change it once orders exist. |
 | Name, Category | Category must be one of: Earrings, Necklaces, Rings, Bracelets, Anklets, Sets |
 | Tone | Gold, Silver or Rose |
 | Price, MRP | Numbers only. MRP is optional; if it's higher than Price, the strike-through price and % off appear. |
