@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meesho to Shopify</title><meta name="robots" content="noindex">
+<style>
+:root{--pine:#122E27;--sand:#DEC59E;--ivory:#F2EFE9;--ink:#1E211F;--stone:#D8D3C8;--muted:#5B5F5C}
+body{margin:0;background:var(--ivory);color:var(--ink);font:15px/1.5 -apple-system,system-ui,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}h1{font:400 28px Georgia,serif;color:var(--pine);margin:0 0 4px}
+.drop{margin:20px 0;border:1.5px dashed var(--pine);background:#fff;padding:32px 16px;text-align:center;cursor:pointer}
+.drop.on{background:#FCFBF8}.btn{background:var(--pine);color:var(--ivory);border:0;padding:12px 18px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.btn[disabled]{opacity:.4;cursor:not-allowed}.muted{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:13px;margin-top:16px}th,td{padding:8px;border-bottom:1px solid var(--stone);text-align:left;vertical-align:middle}
+th{background:var(--pine);color:var(--ivory);font-weight:500}img{width:44px;height:55px;object-fit:cover;background:var(--stone)}
+.warn{color:#8A4B1F}
+</style></head><body><main>
+<h1>Meesho → Shopify</h1>
+<p class="muted">Drop your Meesho bulk-upload Excel files here. Products are converted with the same rules as the website (price = Meesho app price, MRP crossed out, stock = Inventory). Nothing is uploaded anywhere: the conversion happens in this browser.</p>
+<label class="drop" id="drop"><input type="file" id="file" accept=".xlsx,.xls" multiple hidden><b>Choose or drop Meesho .xlsx files</b><br><span class="muted">Reads every tab whose name contains "Fill this"</span></label>
+<p id="status" class="muted"></p>
+<button class="btn" id="dl" disabled>Download Shopify CSV</button>
+<div id="out"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="shopify-csv.js"></script>
+<script>
+(async function () {
+  // Reuse the exact Meesho conversion rules from the Google Sheet script
+  const code = await (await fetch("../apps-script/Code.gs")).text();
+  const R = new Function(code + "; return { meeshoHeader_, meeshoToProduct_ };")();
+  let products = [];
+  const $ = (s) => document.querySelector(s), status = $("#status");
+
+  function readWorkbook(wb, name) {
+    const out = [];
+    wb.SheetNames.filter((n) => /fill\s*this/i.test(n)).forEach((n) => {
+      const values = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: "", raw: true });
+      const h = R.meeshoHeader_(values); if (!h) return;
+      const template = String(values[0][0] || n);
+      for (let r = h.row + 1; r < values.length; r++) {
+        const m = {}; h.head.forEach((k, i) => { if (k && !(k in m)) m[k] = values[r][i]; });
+        const sku = String(m["SKU ID"] || m["Product ID / Style ID"] || "").trim();
+        if (!sku || !String(m["Product Name"] || "").trim()) continue;
+        out.push(R.meeshoToProduct_(m, sku, template, out.length + 1));
+      }
+    });
+    if (!out.length) status.innerHTML += `<br><span class="warn">${name}: no "Fill this" tab with products found.</span>`;
+    return out;
+  }
+
+  async function handle(files) {
+    products = []; status.textContent = "";
+    for (const f of files) products = products.concat(readWorkbook(XLSX.read(await f.arrayBuffer()), f.name));
+    const seen = new Set(), dups = products.filter((p) => seen.has(p.SKU) || !seen.add(p.SKU)).map((p) => p.SKU);
+    status.innerHTML = `<b>${products.length}</b> products from ${files.length} file(s).` + (dups.length ? ` <span class="warn">Duplicate SKUs: ${dups.join(", ")}</span>` : "") + status.innerHTML;
+    $("#dl").disabled = !products.length;
+    $("#out").innerHTML = products.length ? `<table><tr><th></th><th>SKU</th><th>Name</th><th>Category</th><th>Tone</th><th>Price</th><th>MRP</th><th>Stock</th></tr>${products.map((p) => `<tr><td><img src="${p.Image1}" alt="" loading="lazy"></td><td>${p.SKU}</td><td>${p.Name}</td><td>${p.Category}</td><td>${p.Tone}</td><td>₹${p.Price}</td><td>${p.MRP ? "₹" + p.MRP : ""}</td><td>${p.Stock}</td></tr>`).join("")}</table>` : "";
+  }
+
+  $("#file").addEventListener("change", (e) => handle([...e.target.files]));
+  const d = $("#drop");
+  ["dragover", "dragenter"].forEach((t) => d.addEventListener(t, (e) => { e.preventDefault(); d.classList.add("on"); }));
+  ["dragleave", "drop"].forEach((t) => d.addEventListener(t, () => d.classList.remove("on")));
+  d.addEventListener("drop", (e) => { e.preventDefault(); handle([...e.dataTransfer.files]); });
+  $("#dl").addEventListener("click", () => {
+    const csv = ShopifyCSV.toCSV(ShopifyCSV.toShopifyRows(products));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "aishvor-shopify-products-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
+  });
+})();
+</script>
+</main></body></html>

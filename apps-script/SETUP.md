@@ -14,6 +14,34 @@ This sets up one Google Sheet with two tabs:
 5. Back in the Sheet you'll see two tabs, **Products** and **Orders**, with headers.
 
 ## 2. Add products
+
+### Fastest: bulk upload your Meesho file
+Use the same Excel you upload to Meesho. No retyping.
+1. In the Sheet: **File → Import → Upload** your Meesho file (e.g. `3.xlsx`) → choose **Insert new sheet(s)** → **Import data**.
+2. That's it. Every tab whose name contains **"Fill this"** (Meesho's product tab, e.g. *Earrings---Studs-Fill this*) is read automatically. The other Meesho tabs (Instructions, Example Sheet, Validation…) are ignored; you can delete them.
+3. More categories? Import each Meesho file the same way. Each one adds its own "Fill this" tab.
+4. Updating products later: re-import the file and choose **Replace current sheet** while you're on that tab.
+
+How Meesho columns become website products:
+
+| Website | Taken from Meesho |
+|---|---|
+| SKU | SKU ID (or Product ID / Style ID) |
+| Price | **Customer Price on App** (what buyers pay on Meesho). If blank: Meesho Price + ₹52 shipping |
+| Crossed-out price | MRP |
+| Stock | Inventory (reduced here when you confirm a website order) |
+| Name | Product Name, without "for Women and Girls" at the end |
+| Category | Worked out from the name and Type (earrings, necklace set, ring…) |
+| Tone | Plating / Color (gold, silver, rose) |
+| Occasion | Occasion (Ethnic/Festive → Festive, Party → Evening, Casual → Everyday) |
+| Photos | Image 1–4 links |
+| Details | Base Metal, Plating, Stone Type, dimensions, Net Weight, Country of Origin, Description |
+
+**Website-only extras** (Bestseller/New badge, hide a product, order on the page, a different website price): add a row on the **Products** tab with the same **SKU** and fill only those cells. Filled cells win; empty cells keep the Meesho value.
+
+Note: website orders reduce the Inventory number in this Sheet only. Meesho's stock is separate, so update both when you sell on either.
+
+### Or: add products by hand
 - **Quick start:** open the **Products** tab, then **File → Import → Upload** `apps-script/products-sample.csv` and choose **Replace current sheet**. Edit or replace the 24 sample rows.
 - Each row is one item that can be ordered. A gold and a silver version are two rows with the same **Group** (for example `aria`), which shows the tone swatches on the product page.
 

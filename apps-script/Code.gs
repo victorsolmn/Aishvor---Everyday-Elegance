@@ -70,8 +70,31 @@ function doGet(e) {
   return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
 }
 
+/* Products come from two places:
+ *  1. Meesho bulk-upload tabs: import your Meesho Excel into this spreadsheet (File → Import →
+ *     Insert new sheet(s)). Any tab whose name contains "Fill this" is read automatically.
+ *  2. The "Products" tab: products that aren't on Meesho, and website-only overrides. A row whose
+ *     SKU matches a Meesho SKU overrides that product (only the cells you fill: Badge, Active, Sort,
+ *     Group, Price, extra images…).
+ */
+const MEESHO_SHIPPING = 52; // Meesho shipping slab; used only if "Customer Price on App" is blank
+const DEFAULT_CARE = 'Keep away from perfume, water and sanitiser. Wipe with a soft dry cloth and store in the AISHVOR pouch.';
+
 function readProducts_() {
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PRODUCTS);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const bySku = {}, order = [];
+  readMeeshoProducts_(ss).forEach(function (p) { if (!bySku[p.SKU]) { bySku[p.SKU] = p; order.push(p.SKU); } });
+  readOwnProducts_(ss).forEach(function (o) {
+    const sku = String(o.SKU).trim();
+    if (bySku[sku]) Object.keys(o).forEach(function (k) { if (o[k] !== '' && o[k] !== null) bySku[sku][k] = o[k]; });
+    else { bySku[sku] = o; order.push(sku); }
+  });
+  return order.map(function (k) { return bySku[k]; });
+}
+
+function readOwnProducts_(ss) {
+  const sh = ss.getSheetByName(PRODUCTS);
+  if (!sh || sh.getLastRow() < 2) return [];
   const values = sh.getDataRange().getValues();
   const head = values.shift().map(String);
   return values
@@ -81,6 +104,128 @@ function readProducts_() {
       head.forEach(function (h, i) { if (h) o[h] = r[i] instanceof Date ? Utilities.formatDate(r[i], 'Asia/Kolkata', 'yyyy-MM-dd') : r[i]; });
       return o;
     });
+}
+
+/* ---------------- Meesho bulk-upload tabs ---------------- */
+function meeshoTabs_(ss) {
+  return ss.getSheets().filter(function (sh) { return /fill\s*this/i.test(sh.getName()); }).map(function (sh) {
+    const values = sh.getDataRange().getValues();
+    const h = meeshoHeader_(values);
+    return h ? { sheet: sh, values: values, head: h.head, start: h.row + 1, template: String(values[0][0] || sh.getName()) } : null;
+  }).filter(Boolean);
+}
+
+// Meesho puts "\n\nProduct Name\n\nPlease enter…" in the header row and a second label row under it.
+function meeshoHeader_(values) {
+  const first = function (v) { return String(v || '').split('\n').map(function (x) { return x.trim(); }).filter(String)[0] || ''; };
+  for (let r = 0; r < Math.min(values.length, 8); r++) {
+    const labels = values[r].map(first);
+    if (labels.indexOf('Product Name') === -1) continue;
+    const below = values[r + 1] || [];
+    const head = labels.map(function (l, i) {
+      const b = String(below[i] || '').trim();
+      if (/\(system generated\)$/i.test(b)) return b.replace(/\s*\(system generated\)$/i, '');
+      if (/^Enter /.test(b) && b.length < 40) return b.replace(/^Enter /, '');
+      return l;
+    });
+    return { head: head, row: r + 1 };
+  }
+  return null;
+}
+
+function readMeeshoProducts_(ss) {
+  const out = [];
+  meeshoTabs_(ss).forEach(function (t) {
+    for (let r = t.start; r < t.values.length; r++) {
+      const m = {};
+      t.head.forEach(function (h, i) { if (h && !(h in m)) m[h] = t.values[r][i]; });
+      const sku = String(m['SKU ID'] || m['Product ID / Style ID'] || '').trim();
+      if (!sku || !String(m['Product Name'] || '').trim()) continue;
+      out.push(meeshoToProduct_(m, sku, t.template, out.length + 1));
+    }
+  });
+  return out;
+}
+
+function meeshoToProduct_(m, sku, template, n) {
+  const num = function (v) { const x = Number(String(v || '').replace(/[^\d.]/g, '')); return isFinite(x) ? x : 0; };
+  const s = function (v) { return String(v == null ? '' : v).trim(); };
+  const name = s(m['Product Name']);
+  const type = s(m['Type']).replace(/^Jhumkhas$/i, 'Jhumkas');
+  const price = num(m['Customer Price on App']) || (num(m['Meesho Price']) ? num(m['Meesho Price']) + MEESHO_SHIPPING : 0);
+  const unit = s(m['Product Dimension Unit']) || 'cm';
+  const dims = [m['Product Length'], m['Product Width'], m['Product Height']].map(s).filter(function (x) { return x && x !== '0'; });
+  const stone = s(m['Stone Type']);
+  return {
+    SKU: sku,
+    Name: cleanMeeshoName_(name),
+    Category: meeshoCategory_(name + ' ' + type, template),
+    Tone: meeshoTone_(s(m['Plating']) + ' ' + s(m['Color'])),
+    Group: s(m['Group ID']),
+    Price: price,
+    MRP: num(m['MRP']) || '',
+    Stock: num(m['Inventory']),
+    Badge: '',
+    Occasion: meeshoOccasion_(s(m['Occasion'])),
+    Style: type || s(m['Trend']),
+    Image1: s(m['Image 1 (Front)']), Image2: s(m['Image 2']), Image3: s(m['Image 3']), Image4: s(m['Image 4']),
+    Description: cleanMeeshoDescription_(s(m['Product Description'])),
+    'Base Metal': s(m['Base Metal']),
+    Plating: s(m['Plating']),
+    Stone: /^(no stone|not available)$/i.test(stone) ? 'None' : stone,
+    Closure: '',
+    Size: dims.length ? dims.join(' × ') + ' ' + unit : '',
+    Weight: num(m['Net Weight (gms)']) ? num(m['Net Weight (gms)']) + ' g' : '',
+    Care: DEFAULT_CARE,
+    'Country of Origin': s(m['Country of Origin']),
+    Active: 'Yes',
+    Sort: 100 + n,
+    Added: '',
+    Source: 'Meesho'
+  };
+}
+
+function meeshoCategory_(text, template) {
+  const t = (text + ' ').toLowerCase();
+  if (/necklace set|jewell?ery set|bridal set/.test(t) || (/necklace|choker|pendant/.test(t) && /earring/.test(t))) return 'Sets';
+  if (/necklace|pendant|chain|choker|mangalsutra/.test(t)) return 'Necklaces';
+  if (/\bring\b|rings\b/.test(t) && !/earring/.test(t)) return 'Rings';
+  if (/bracelet|bangle|kada|cuff/.test(t)) return 'Bracelets';
+  if (/anklet|payal/.test(t)) return 'Anklets';
+  if (/earring|stud|jhumk|chandbali|hoop|drop|bali/.test(t)) return 'Earrings';
+  const tp = String(template).toLowerCase();
+  if (/necklace/.test(tp)) return 'Necklaces';
+  if (/ring/.test(tp) && !/earring/.test(tp)) return 'Rings';
+  if (/bangle|bracelet/.test(tp)) return 'Bracelets';
+  if (/anklet/.test(tp)) return 'Anklets';
+  if (/set/.test(tp)) return 'Sets';
+  return 'Earrings';
+}
+
+function meeshoTone_(t) {
+  t = t.toLowerCase();
+  if (/rose/.test(t)) return 'Rose';
+  if (/silver|rhodium|white/.test(t)) return 'Silver';
+  return 'Gold';
+}
+
+function meeshoOccasion_(o) {
+  o = o.toLowerCase();
+  if (/party|evening|cocktail/.test(o)) return 'Evening';
+  if (/office|work|formal/.test(o)) return 'Work';
+  if (/casual|daily|everyday/.test(o)) return 'Everyday';
+  if (/festive|ethnic|bridal|wedding|traditional/.test(o)) return 'Festive';
+  return 'Everyday';
+}
+
+// "…Earrings for Women and Girls" → "…Earrings"
+function cleanMeeshoName_(n) {
+  return n.replace(/\s+(for|with)\s+(women|girls|ladies)(\s*(and|&|,)\s*(women|girls|ladies))*\s*$/i, '').replace(/\s{2,}/g, ' ').trim();
+}
+
+// Drop the keyword list Meesho descriptions often end with ("Also great for …")
+function cleanMeeshoDescription_(d) {
+  return d.replace(/\s*(Also (great|perfect|suitable|ideal) for|Keywords?:|Search terms?:)[\s\S]*$/i, '').trim();
 }
 
 /* ---------------------------------------------------------------- POST: order */
@@ -157,21 +302,15 @@ function applyStock_(orders, row) {
   if (!direction) return;
 
   const items = JSON.parse(orders.getRange(row, col('Items JSON')).getValue() || '[]');
-  const products = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PRODUCTS);
-  const data = products.getDataRange().getValues();
-  const skuCol = PRODUCT_HEADERS.indexOf('SKU'), stockCol = PRODUCT_HEADERS.indexOf('Stock');
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
   const warnings = [];
   items.forEach(function (it) {
-    for (let i = 1; i < data.length; i++) {
-      if (String(data[i][skuCol]).trim() === String(it.sku)) {
-        const current = Number(data[i][stockCol]) || 0;
-        let next = current + direction * it.qty;
-        if (next < 0) { warnings.push(it.sku + ' went below 0 (had ' + current + ')'); next = 0; }
-        products.getRange(i + 1, stockCol + 1).setValue(next);
-        return;
-      }
-    }
-    warnings.push('SKU ' + it.sku + ' not found');
+    const cell = stockCell_(ss, String(it.sku));
+    if (!cell) { warnings.push('SKU ' + it.sku + ' not found'); return; }
+    const current = Number(cell.getValue()) || 0;
+    let next = current + direction * it.qty;
+    if (next < 0) { warnings.push(it.sku + ' went below 0 (had ' + current + ')'); next = 0; }
+    cell.setValue(next);
   });
   const stamp = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'dd MMM HH:mm');
   adjCell.setValue(direction < 0 ? 'Deducted ' + stamp : 'Restored ' + stamp);
@@ -180,6 +319,29 @@ function applyStock_(orders, row) {
     n.setValue([n.getValue(), 'Stock: ' + warnings.join('; ')].filter(String).join('\n'));
   }
   try { CacheService.getScriptCache().remove(CACHE_KEY); } catch (err) { /* cache expires in 60s anyway */ }
+}
+
+// Where a SKU's stock lives: a filled Stock cell on the Products tab wins, otherwise the Meesho "Inventory" column
+function stockCell_(ss, sku) {
+  const p = ss.getSheetByName(PRODUCTS);
+  if (p && p.getLastRow() > 1) {
+    const data = p.getDataRange().getValues();
+    const skuCol = data[0].map(String).indexOf('SKU'), stockCol = data[0].map(String).indexOf('Stock');
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][skuCol]).trim() === sku && String(data[i][stockCol]).trim() !== '') return p.getRange(i + 1, stockCol + 1);
+    }
+  }
+  const tabs = meeshoTabs_(ss);
+  for (let t = 0; t < tabs.length; t++) {
+    const h = tabs[t].head, skuI = h.indexOf('SKU ID'), styleI = h.indexOf('Product ID / Style ID'), invI = h.indexOf('Inventory');
+    if (invI === -1) continue;
+    for (let r = tabs[t].start; r < tabs[t].values.length; r++) {
+      const row = tabs[t].values[r];
+      const s = String((skuI > -1 && row[skuI]) || (styleI > -1 && row[styleI]) || '').trim();
+      if (s === sku) return tabs[t].sheet.getRange(r + 1, invI + 1);
+    }
+  }
+  return null;
 }
 
 /* ---------------------------------------------------------------- helpers */

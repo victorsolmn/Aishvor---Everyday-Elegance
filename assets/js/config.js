@@ -13,8 +13,8 @@ window.AISHVOR_CONFIG = {
   // Delivery & charges (₹) — PLACEHOLDERS until shipping partner is chosen
   deliveryDays: "4–7",
   dispatchDays: "1–2",
-  freeShippingThreshold: 999,
-  shippingFee: 79,
+  freeShippingThreshold: 499,
+  shippingFee: 49,
   codFee: 49, // extra charge for Cash on Delivery
 
   // How customers can pay (shown on site and in the order form)
@@ -31,7 +31,7 @@ window.AISHVOR_CONFIG = {
 
   // Rotating messages in the top bar
   announcements: [
-    "Free shipping on orders above ₹999",
+    "Free shipping on orders above ₹499",
     "Order easily on WhatsApp · UPI or Cash on Delivery",
     "Delivering across India in 4–7 days"
   ],

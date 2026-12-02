@@ -14,7 +14,9 @@
   /* ---------------- Home ---------------- */
   function home(list) {
     const cats = $("#home-cats");
-    if (cats) cats.innerHTML = VY.CATS.map((c, i) => {
+    // only show categories that have products (all of them while the catalogue is empty)
+    const has = VY.CATS.filter((c) => list.some((x) => x.category === c));
+    if (cats) cats.innerHTML = (has.length ? has : VY.CATS).map((c, i) => {
       const p = list.find((x) => x.category === c && !x.isPlaceholderImg);
       const img = p ? p.images[0] : VY.art(c, i % 3 === 1 ? "Silver" : "Gold", i);
       return `<a class="cat-tile" href="${root}shop.html?c=${slug(c)}"><div class="cat-tile__img"><img src="${img}" alt="" loading="lazy"></div><div class="cat-tile__label">${c}</div></a>`;
@@ -28,7 +30,7 @@
     }
     const nw = $("#home-new");
     if (nw) {
-      const n = [...list].sort((a, b) => String(b.added).localeCompare(String(a.added))).filter((p) => p.inStock);
+      const n = [...list].sort((a, b) => String(b.added).localeCompare(String(a.added)) || b.sort - a.sort).filter((p) => p.inStock);
       nw.innerHTML = n.slice(0, window.innerWidth >= 1100 ? 8 : 4).map(VY.card).join("");
     }
     $$("[data-occ-art]").forEach((el, i) => { el.innerHTML = `<img class="tile__art" src="${VY.art(el.dataset.occArt, i % 2 ? "Silver" : "Gold", i)}" alt="" style="position:absolute;left:0;right:0;top:-12%;width:100%;height:80%;object-fit:cover;opacity:.5">`; });
@@ -107,7 +109,7 @@
       const s = state.sort;
       if (s === "price-asc") r.sort((a, b) => a.price - b.price);
       else if (s === "price-desc") r.sort((a, b) => b.price - a.price);
-      else if (s === "new") r.sort((a, b) => String(b.added).localeCompare(String(a.added)));
+      else if (s === "new") r.sort((a, b) => String(b.added).localeCompare(String(a.added)) || b.sort - a.sort);
       else r.sort((a, b) => (b.inStock - a.inStock) || a.sort - b.sort); // featured: in-stock first
       return r;
     }
@@ -166,7 +168,7 @@
     const max = Math.min(10, p.stock);
     const stockNote = !p.inStock ? `<p class="stock-note stock-note--out">Sold out — check back soon or message us on WhatsApp.</p>`
       : p.stock <= 3 ? `<p class="stock-note stock-note--low">Only ${p.stock} left</p>` : `<p class="stock-note" style="color:var(--ok)">In stock · ships in ${esc(C.dispatchDays)} days</p>`;
-    const rows = [["Base metal", p.baseMetal], ["Plating / finish", p.plating], ["Stone", p.stone], ["Closure", p.closure], ["Size", p.size], ["Weight", p.weight], ["SKU", p.sku], ["Country of origin", "India <span class='ph'>[confirm]</span>"]]
+    const rows = [["Base metal", p.baseMetal], ["Plating / finish", p.plating], ["Stone", p.stone], ["Closure", p.closure], ["Size", p.size], ["Weight", p.weight], ["SKU", p.sku], ["Country of origin", p.origin ? esc(p.origin) : "India <span class='ph'>[confirm]</span>"]]
       .filter(([, v]) => v).map(([k, v]) => `<tr><th>${k}</th><td>${/\[/.test(v) && !/<span/.test(v) ? `<span class="ph">${esc(v)}</span>` : k === "Country of origin" ? v : esc(v)}</td></tr>`).join("");
 
     wrap.innerHTML = `

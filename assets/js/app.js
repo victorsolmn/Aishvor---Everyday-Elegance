@@ -100,15 +100,24 @@
     if (!u) return "";
     const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/);
     if (m) return "https://lh3.googleusercontent.com/d/" + m[1] + "=w1200";
-    if (/^https?:\/\//.test(u) || u.startsWith("data:")) return u;
+    if (u.startsWith("data:")) return u;
+    if (/^https?:\/\//.test(u)) return /googleusercontent\.com|wsrv\.nl/.test(u) ? u : "https://wsrv.nl/?url=" + encodeURIComponent(u) + "&w=1000&q=80&output=webp";
     return root + "assets/products/" + u.replace(/^\/+/, "");
   }
+
+  // If the resizing service fails, load the original photo instead
+  document.addEventListener("error", (e) => {
+    const im = e.target;
+    if (im && im.tagName === "IMG" && /^https:\/\/wsrv\.nl\/\?url=/.test(im.src) && !im.dataset.orig) {
+      im.dataset.orig = "1"; im.src = decodeURIComponent(im.src.split("url=")[1].split("&")[0]);
+    }
+  }, true);
 
   /* ---------------- Catalogue ---------------- */
   const KEYMAP = { sku: "sku", name: "name", productname: "name", category: "category", tone: "tone", finish: "tone", group: "group",
     price: "price", sellingprice: "price", mrp: "mrp", stock: "stock", badge: "badge", occasion: "occasion", style: "style",
     image1: "image1", image2: "image2", image3: "image3", image4: "image4", description: "description", basemetal: "baseMetal",
-    plating: "plating", stone: "stone", closure: "closure", size: "size", sizelength: "size", weight: "weight", care: "care",
+    plating: "plating", stone: "stone", closure: "closure", size: "size", sizelength: "size", weight: "weight", care: "care", countryoforigin: "origin",
     active: "active", sort: "sort", added: "added", dateadded: "added" };
   function normalize(row) {
     const p = {};
@@ -277,7 +286,7 @@
             ${CATS.map((c) => `<li><a href="${root}shop.html?c=${slug(c)}">${c} ${I.chev}</a></li>`).join("")}
           </ul>
           <div class="menu-group"><p class="eyebrow">Shop by occasion</p><div class="chips">${OCCASIONS.map((o) => `<a class="chip" href="${root}shop.html?o=${slug(o)}">${o}</a>`).join("")}</div></div>
-          <div class="menu-group"><p class="eyebrow">Shop by price</p><div class="chips">${[599, 999, 1499].map((n) => `<a class="chip" href="${root}shop.html?max=${n}">Under ${inr(n)}</a>`).join("")}</div></div>
+          <div class="menu-group"><p class="eyebrow">Shop by price</p><div class="chips">${[149, 199, 299].map((n) => `<a class="chip" href="${root}shop.html?max=${n}">Under ${inr(n)}</a>`).join("")}</div></div>
           <ul class="menu-list" style="margin-top:12px">
             <li><a href="${root}how-to-order.html">How to order ${I.chev}</a></li>
             <li><a href="${root}about.html">Our story ${I.chev}</a></li>
